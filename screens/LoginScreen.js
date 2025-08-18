@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
-import { View, StyleSheet, Text, TouchableOpacity, Alert, ActivityIndicator } from 'react-native';
-import { Input, Icon } from 'react-native-elements';
+import { View, Text, TextInput, TouchableOpacity, Alert, ActivityIndicator } from 'react-native';
 import { supabase } from '../lib/supabase';
 
 const LoginScreen = ({ navigation }) => {
@@ -10,60 +9,70 @@ const LoginScreen = ({ navigation }) => {
 
   const handleLogin = async () => {
     if (!email || !password) {
-      Alert.alert('Erro', 'Por favor, preencha todos os campos');
+      Alert.alert('Erro', 'Preencha todos os campos');
       return;
     }
 
     setLoading(true);
     
     try {
-      const { error } = await supabase.auth.signInWithPassword({
+      // 1. Faz login
+      const { data: { user }, error: authError } = await supabase.auth.signInWithPassword({
         email: email,
         password: password,
       });
 
-      if (error) {
-        Alert.alert('Erro no login', error.message);
-      } else {
-        navigation.replace('Home');
+      if (authError) throw authError;
+
+      // 2. Verifica se o perfil existe
+      const { data: profile, error: profileError } = await supabase
+        .from('profiles')
+        .select()
+        .eq('user_id', user.id)
+        .single();
+
+      if (profileError || !profile) {
+        Alert.alert('Erro', 'Perfil não encontrado. Por favor, recrie sua conta.');
+        await supabase.auth.signOut();
+        return;
       }
+
+      // 3. Navega para a tela principal
+      navigation.replace('Home');
+
     } catch (error) {
-      Alert.alert('Erro', error.message);
+      Alert.alert('Erro no login', error.message);
     } finally {
       setLoading(false);
     }
   };
 
-  const handleSignUp = () => {
-    navigation.navigate('SignUp');
-  };
-
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>Login</Text>
+    <View style={{ flex: 1, padding: 20, justifyContent: 'center' }}>
+      <Text style={{ fontSize: 24, marginBottom: 20, textAlign: 'center' }}>Login</Text>
       
-      <Input
+      <TextInput
         placeholder="Email"
-        leftIcon={<Icon name="email" size={24} color="gray" />}
         value={email}
         onChangeText={setEmail}
-        autoCapitalize="none"
         keyboardType="email-address"
+        autoCapitalize="none"
+        style={styles.input}
       />
       
-      <Input
+      <TextInput
         placeholder="Senha"
-        leftIcon={<Icon name="lock" size={24} color="gray" />}
         value={password}
         onChangeText={setPassword}
         secureTextEntry
         autoCapitalize="none"
+        style={styles.input}
       />
-      
+
       <TouchableOpacity 
-        style={styles.button} 
         onPress={handleLogin}
         disabled={loading}
+        style={styles.button}
       >
         {loading ? (
           <ActivityIndicator color="white" />
@@ -71,50 +80,40 @@ const LoginScreen = ({ navigation }) => {
           <Text style={styles.buttonText}>Entrar</Text>
         )}
       </TouchableOpacity>
-      
-      <TouchableOpacity onPress={handleSignUp}>
-        <Text style={styles.signUpText}>
-          Não tem uma conta? <Text style={styles.signUpLink}>Cadastre-se</Text>
+
+      <TouchableOpacity 
+        onPress={() => navigation.navigate('SignUp')}
+        style={{ marginTop: 15 }}
+      >
+        <Text style={{ textAlign: 'center', color: '#007AFF' }}>
+          Não tem conta? Cadastre-se
         </Text>
       </TouchableOpacity>
     </View>
   );
 };
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    justifyContent: 'center',
-    padding: 20,
-    backgroundColor: '#f5f5f5',
-  },
-  title: {
-    fontSize: 28,
-    fontWeight: 'bold',
-    marginBottom: 30,
-    textAlign: 'center',
+// Reutiliza os mesmos estilos do SignUpScreen
+const styles = {
+  input: {
+    marginBottom: 15,
+    padding: 15,
+    borderWidth: 1,
+    borderColor: '#ddd',
+    borderRadius: 5,
+    backgroundColor: 'white'
   },
   button: {
-    backgroundColor: '#007bff',
+    backgroundColor: '#007AFF',
     padding: 15,
     borderRadius: 5,
     alignItems: 'center',
-    marginTop: 10,
+    marginTop: 10
   },
   buttonText: {
     color: 'white',
-    fontSize: 16,
-    fontWeight: 'bold',
-  },
-  signUpText: {
-    marginTop: 20,
-    textAlign: 'center',
-    color: '#666',
-  },
-  signUpLink: {
-    color: '#007bff',
-    fontWeight: 'bold',
-  },
-});
+    fontWeight: 'bold'
+  }
+};
 
 export default LoginScreen;

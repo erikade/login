@@ -12,18 +12,56 @@
       "resizeMode": "contain",
       "backgroundColor": "#ffffff"
     },
+    "scheme": "liginpi",
+    "assetBundlePatterns": ["**/*"],
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.yourcompany.liginpi",
+      "infoPlist": {
+        "CFBundleURLTypes": [
+          {
+            "CFBundleURLSchemes": ["liginpi"]
+          }
+        ]
+      }
     },
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#ffffff"
       },
-      "edgeToEdgeEnabled": true
+      "package": "com.yourcompany.liginpi",
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "data": {
+            "scheme": "liginpi",
+            "host": "auth-callback",
+            "pathPrefix": "/"
+          },
+          "category": ["BROWSABLE", "DEFAULT"]
+        }
+      ]
     },
     "web": {
       "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      [
+        "expo-build-properties",
+        {
+          "ios": {
+            "useFrameworks": "static"
+          }
+        }
+      ]
+    ],
+    "extra": {
+      "supabaseUrl": "https://hkhhcowmgtsjzdkukfiu.supabase.co",
+      "supabaseAnonKey": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhraGhjb3dtZ3Rzanpka3VrZml1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTUxNzkxMDQsImV4cCI6MjA3MDc1NTEwNH0.-zb47s1MhmkQ5bole0kDruQLZPQawEMEzZRV8tvPALw",
+      "eas": {
+        "projectId": "your-project-id"
+      }
     }
   }
 }
